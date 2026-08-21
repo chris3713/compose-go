@@ -2119,6 +2119,7 @@ func deriveDeepCopy_49(dst, src *ServiceHook) {
 		}
 		copy(dst.Command, src.Command)
 	}
+	dst.Condition = src.Condition
 	dst.Image = src.Image
 	dst.User = src.User
 	dst.Privileged = src.Privileged

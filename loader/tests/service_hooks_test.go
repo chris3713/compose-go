@@ -44,6 +44,7 @@ services:
       - image: migrator:latest
     post_start:
       - command: echo start
+        condition: service_healthy
         user: root
         privileged: true
         working_dir: /
@@ -78,6 +79,7 @@ services:
 	assert.DeepEqual(t, p.Services["test"].PostStart, []types.ServiceHook{
 		{
 			Command:    types.ShellCommand{"echo", "start"},
+			Condition:  types.ServiceConditionHealthy,
 			User:       "root",
 			Privileged: true,
 			WorkingDir: "/",
@@ -96,6 +98,64 @@ services:
 			},
 		},
 	})
+}
+
+func TestServiceHookConditionRoundTrip(t *testing.T) {
+	p := load(t, `
+name: test
+services:
+  test:
+    image: alpine
+    post_start:
+      - command: echo start
+        condition: service_healthy
+`)
+
+	fromYAML, fromJSON := roundTrip(t, p)
+	assert.Equal(t, fromYAML.Services["test"].PostStart[0].Condition, types.ServiceConditionHealthy)
+	assert.Equal(t, fromJSON.Services["test"].PostStart[0].Condition, types.ServiceConditionHealthy)
+
+	transformed, err := p.WithServicesTransform(func(_ string, service types.ServiceConfig) (types.ServiceConfig, error) {
+		return service, nil
+	})
+	assert.NilError(t, err)
+	assert.Equal(t, transformed.Services["test"].PostStart[0].Condition, types.ServiceConditionHealthy)
+}
+
+func TestServiceHookRejectsUnknownCondition(t *testing.T) {
+	yaml := `
+name: test
+services:
+  test:
+    image: alpine
+    post_start:
+      - command: echo start
+        condition: banana
+`
+	_, err := loader.LoadWithContext(context.TODO(), types.ConfigDetails{
+		ConfigFiles: []types.ConfigFile{{Filename: "compose.yml", Content: []byte(yaml)}},
+		Environment: map[string]string{},
+	})
+	assert.ErrorContains(t, err, "post_start.0.condition")
+	assert.ErrorContains(t, err, "service_healthy")
+}
+
+func TestServiceHookConditionIsPostStartOnly(t *testing.T) {
+	yaml := `
+name: test
+services:
+  test:
+    image: alpine
+    pre_stop:
+      - command: echo stop
+        condition: service_healthy
+`
+	_, err := loader.LoadWithContext(context.TODO(), types.ConfigDetails{
+		ConfigFiles: []types.ConfigFile{{Filename: "compose.yml", Content: []byte(yaml)}},
+		Environment: map[string]string{},
+	})
+	assert.ErrorContains(t, err, "pre_stop.0")
+	assert.ErrorContains(t, err, "condition")
 }
 
 func TestPreStartInheritsServiceImage(t *testing.T) {

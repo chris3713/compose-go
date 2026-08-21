@@ -695,7 +695,7 @@
         },
         "post_start": {
           "type": "array",
-          "items": {"$ref": "#/$defs/service_hook"},
+          "items": {"$ref": "#/$defs/post_start_hook"},
           "description": "Commands to run after the container starts. If any command fails, the container stops."
         },
         "pre_stop": {
@@ -1639,6 +1639,41 @@
         "command": {
           "$ref": "#/$defs/command",
           "description": "Command to execute as part of the hook."
+        },
+        "user": {
+          "type": "string",
+          "description": "User to run the command as."
+        },
+        "privileged": {
+          "type": ["boolean", "string"],
+          "description": "Whether to run the command with extended privileges."
+        },
+        "working_dir": {
+          "type": "string",
+          "description": "Working directory for the command."
+        },
+        "environment": {
+          "$ref": "#/$defs/list_or_dict",
+          "description": "Environment variables for the command."
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {"^x-": {}},
+      "required": ["command"]
+    },
+
+    "post_start_hook": {
+      "type": "object",
+      "description": "Configuration for a post-start lifecycle hook, executed inside a service container after it starts.",
+      "properties": {
+        "command": {
+          "$ref": "#/$defs/command",
+          "description": "Command to execute as part of the hook."
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["service_healthy"],
+          "description": "Condition that must be satisfied before the hook is executed."
         },
         "user": {
           "type": "string",
