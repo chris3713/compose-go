@@ -18,7 +18,8 @@ package types
 
 // ServiceHook is a hook executed at a service lifecycle event: a command exec'd
 // inside the service container for post_start/pre_stop, or an ephemeral
-// container run before the service starts for pre_start.
+// container run for pre_start (before the service starts) and post_healthy
+// (after the service first becomes healthy).
 type ServiceHook struct {
 	Command     ShellCommand      `yaml:"command,omitempty" json:"command"`
 	Image       string            `yaml:"image,omitempty" json:"image,omitempty"`

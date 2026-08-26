@@ -134,7 +134,8 @@ func Normalize(dict map[string]any, env types.Mapping) (map[string]any, error) {
 				service["depends_on"] = dependsOn
 			}
 
-			inheritPreStartImage(service)
+			inheritHookImage(service, "pre_start")
+			inheritHookImage(service, "post_healthy")
 
 			services[name] = service
 		}
@@ -146,10 +147,12 @@ func Normalize(dict map[string]any, env types.Mapping) (map[string]any, error) {
 	return dict, nil
 }
 
-// inheritPreStartImage propagates the parent service's image to any pre_start
-// hook that does not declare its own, per compose-spec PR #647.
-func inheritPreStartImage(service map[string]any) {
-	hooks, ok := service["pre_start"].([]any)
+// inheritHookImage propagates the parent service's image to any hook of the
+// given kind that does not declare its own, per compose-spec PR #647. It
+// applies to the hook kinds that run as ephemeral containers with an optional
+// `image` attribute: pre_start and post_healthy.
+func inheritHookImage(service map[string]any, kind string) {
+	hooks, ok := service[kind].([]any)
 	if !ok {
 		return
 	}

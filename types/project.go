@@ -598,7 +598,8 @@ func (p *Project) WithServicesDisabled(names ...string) *Project {
 // WithImagesResolved updates services images to include digest computed by a resolver function
 // It returns a new Project instance with the changes and keep the original Project unchanged.
 // Besides the service image, this also resolves the images services depend on:
-//   - pre_start hook images, which run as ephemeral init containers with their own image
+//   - pre_start and post_healthy hook images, which run as ephemeral containers with
+//     their own image
 //   - `type: image` volume sources, unless they reference another service by name (those are
 //     resolved to a locally built image rather than a registry digest)
 func (p *Project) WithImagesResolved(resolver func(named reference.Named) (godigest.Digest, error)) (*Project, error) {
@@ -647,6 +648,14 @@ func (p *Project) WithImagesResolved(resolver func(named reference.Named) (godig
 				return service, err
 			}
 			service.PreStart[i].Image = image
+		}
+
+		for i, hook := range service.PostHealthy {
+			image, err := resolve(hook.Image)
+			if err != nil {
+				return service, err
+			}
+			service.PostHealthy[i].Image = image
 		}
 
 		for i, vol := range service.Volumes {

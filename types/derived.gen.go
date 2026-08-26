@@ -765,6 +765,24 @@ func deriveDeepCopyService(dst, src *ServiceConfig) {
 		}
 		deriveDeepCopy_26(dst.PostStart, src.PostStart)
 	}
+	if src.PostHealthy == nil {
+		dst.PostHealthy = nil
+	} else {
+		if dst.PostHealthy != nil {
+			if len(src.PostHealthy) > len(dst.PostHealthy) {
+				if cap(dst.PostHealthy) >= len(src.PostHealthy) {
+					dst.PostHealthy = (dst.PostHealthy)[:len(src.PostHealthy)]
+				} else {
+					dst.PostHealthy = make([]ServiceHook, len(src.PostHealthy))
+				}
+			} else if len(src.PostHealthy) < len(dst.PostHealthy) {
+				dst.PostHealthy = (dst.PostHealthy)[:len(src.PostHealthy)]
+			}
+		} else {
+			dst.PostHealthy = make([]ServiceHook, len(src.PostHealthy))
+		}
+		deriveDeepCopy_26(dst.PostHealthy, src.PostHealthy)
+	}
 	if src.PreStop == nil {
 		dst.PreStop = nil
 	} else {

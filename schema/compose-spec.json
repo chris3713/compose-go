@@ -698,6 +698,11 @@
           "items": {"$ref": "#/$defs/service_hook"},
           "description": "Commands to run after the container starts. If any command fails, the container stops."
         },
+        "post_healthy": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/post_healthy_hook"},
+          "description": "Containers to run to completion after the service container first reaches the healthy state. Each step runs in its own ephemeral container, in declared order; a non-zero exit fails the bring-up of the service and its dependents."
+        },
         "pre_stop": {
           "type": "array",
           "items": {"$ref": "#/$defs/service_hook"},
@@ -1693,6 +1698,39 @@
         "per_replica": {
           "type": ["boolean", "string"],
           "description": "Whether the hook runs once per service replica (true), or once for the service as a whole before any replica starts (false, the default)."
+        }
+      },
+      "additionalProperties": false,
+      "patternProperties": {"^x-": {}}
+    },
+
+    "post_healthy_hook": {
+      "type": "object",
+      "description": "Configuration for a post_healthy container, run to completion after the service container first becomes healthy.",
+      "properties": {
+        "command": {
+          "$ref": "#/$defs/command",
+          "description": "Command to execute. Optional when the chosen image's entrypoint already runs the intended command."
+        },
+        "image": {
+          "type": "string",
+          "description": "Image used for the ephemeral container. If omitted, the parent service's image is used."
+        },
+        "user": {
+          "type": "string",
+          "description": "User to run the command as. Defaults to the user declared in image (or to the service's user when image is omitted)."
+        },
+        "privileged": {
+          "type": ["boolean", "string"],
+          "description": "Whether to run the command with extended privileges."
+        },
+        "working_dir": {
+          "type": "string",
+          "description": "Working directory for the command. Defaults to the service's working directory."
+        },
+        "environment": {
+          "$ref": "#/$defs/list_or_dict",
+          "description": "Environment variables for the command. Appended to or overriding the service environment."
         }
       },
       "additionalProperties": false,
